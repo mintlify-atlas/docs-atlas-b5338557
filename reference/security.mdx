@@ -1,0 +1,122 @@
+---
+title: "Security"
+description: "Security considerations and best practices for mongo-express."
+---
+
+## Critical warnings
+
+<Warning>
+  The document editor parses JSON through a JavaScript virtual machine. This means **it can execute arbitrary JavaScript on the server**. mongo-express should only be used in private, trusted networks — never expose it to the public internet without strict controls in place.
+</Warning>
+
+<Warning>
+  The default credentials are `admin`/`pass`. These are publicly known and must be changed before any deployment. At minimum, set `ME_CONFIG_BASICAUTH_ENABLED=true` and configure a strong username and password.
+</Warning>
+
+<Warning>
+  Never expose mongo-express directly to the public internet without authentication. Doing so grants anyone who reaches the URL full read/write access to your MongoDB data.
+</Warning>
+
+## Recommendations
+
+### Enable authentication
+
+Always enable at least one authentication method:
+
+- **Basic Auth** — Enable with `ME_CONFIG_BASICAUTH_ENABLED=true`. Set a strong `ME_CONFIG_BASICAUTH_USERNAME` and `ME_CONFIG_BASICAUTH_PASSWORD`.
+- **OIDC** — Enable with `ME_CONFIG_OIDCAUTH_ENABLED=true` and configure your identity provider. See the [environment variables reference](/reference/environment-variables) for all required OIDC variables.
+
+### Restrict write access
+
+If users only need to view data, enable read-only mode:
+
+```bash
+ME_CONFIG_OPTIONS_READONLY=true
+```
+
+To prevent accidental deletions without fully disabling writes:
+
+```bash
+ME_CONFIG_OPTIONS_NO_DELETE=true
+ME_CONFIG_OPTIONS_CONFIRM_DELETE=true
+```
+
+To prevent data export:
+
+```bash
+ME_CONFIG_OPTIONS_NO_EXPORT=true
+```
+
+### Set unique session secrets
+
+Set strong, randomly generated values for both secrets to prevent session forgery:
+
+```bash
+ME_CONFIG_SITE_COOKIESECRET=<random-string>
+ME_CONFIG_SITE_SESSIONSECRET=<random-string>
+```
+
+### Keep mongo-express on an internal network
+
+Run mongo-express behind a VPN or restrict access at the network level. Avoid binding to `0.0.0.0` unless the host is already protected by a firewall or reverse proxy.
+
+<Note>
+  If mongo-express starts with `host` set to `0.0.0.0`, it logs a warning: `Server is open to allow connections from anyone (0.0.0.0)`.
+</Note>
+
+### Restrict visible databases
+
+Use the whitelist or blacklist options in `config.js` to control which databases are visible:
+
+```javascript
+mongodb: {
+  // Show only these databases
+  whitelist: ['myapp', 'analytics'],
+
+  // Or hide specific databases
+  blacklist: ['admin', 'local'],
+}
+```
+
+## TLS for MongoDB connections
+
+Enable TLS to encrypt traffic between mongo-express and MongoDB. The relevant connection options from `config.default.js` map directly to environment variables:
+
+| Config field | Environment variable | Description |
+|---|---|---|
+| `tls` | `ME_CONFIG_MONGODB_TLS` | Enable TLS for the MongoDB connection. |
+| `tlsAllowInvalidCertificates` | `ME_CONFIG_MONGODB_TLS_ALLOW_CERTS` | Validate the server certificate against a CA. Defaults to `true` (validation enabled). Set to `false` only for self-signed development setups. |
+| `tlsCAFile` | `ME_CONFIG_MONGODB_TLS_CA_FILE` | Path to a CA certificate file (`.pem`). |
+| `tlsCertificateKeyFile` | `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE` | Path to a client certificate and key file (`.pem`). |
+| `tlsCertificateKeyFilePassword` | `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE_PASSWORD` | Password for the client key file. |
+
+Example configuration:
+
+```bash
+ME_CONFIG_MONGODB_TLS=true
+ME_CONFIG_MONGODB_TLS_ALLOW_CERTS=true
+ME_CONFIG_MONGODB_TLS_CA_FILE=/certs/ca.pem
+ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE=/certs/client.pem
+```
+
+## SSL for the web interface
+
+To serve the mongo-express UI over HTTPS, provide a certificate and key:
+
+| Environment variable | Description |
+|---|---|
+| `ME_CONFIG_SITE_SSL_ENABLED` | Set to `true` to enable HTTPS. |
+| `ME_CONFIG_SITE_SSL_CRT_PATH` | Path to the SSL certificate file. |
+| `ME_CONFIG_SITE_SSL_KEY_PATH` | Path to the SSL key file. |
+
+When `ME_CONFIG_SITE_SSL_ENABLED=true`, the server defaults to port 443.
+
+```bash
+ME_CONFIG_SITE_SSL_ENABLED=true
+ME_CONFIG_SITE_SSL_CRT_PATH=/certs/server.crt
+ME_CONFIG_SITE_SSL_KEY_PATH=/certs/server.key
+```
+
+<Tip>
+  Use `_FILE` variants (e.g., `ME_CONFIG_BASICAUTH_PASSWORD_FILE`) to pass secrets as file paths — the recommended approach with Docker Secrets and Kubernetes Secrets.
+</Tip>

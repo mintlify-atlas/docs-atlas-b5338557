@@ -1,0 +1,115 @@
+---
+title: "Documents"
+description: "Browse, add, edit, and delete MongoDB documents using the mongo-express document editor."
+---
+
+The collection view shows a paginated list of documents. You can add new documents, edit existing ones inline, and delete them individually or in bulk.
+
+<Warning>
+  The document editor executes JavaScript in a virtual machine on the server. Only use mongo-express in private, trusted environments — never expose it to untrusted users.
+</Warning>
+
+## Viewing documents
+
+### Paginated listing
+
+Documents are displayed in pages. The number of documents per page is controlled by:
+
+```
+ME_CONFIG_DOCUMENTS_PER_PAGE=10
+```
+
+The default is `10`. Use the pagination controls at the bottom of the collection view to move between pages.
+
+### Collapsible JSON
+
+When `ME_CONFIG_OPTIONS_COLLAPSIBLE_JSON=true` (the default), nested objects and arrays are rendered as collapsible trees. This makes large documents easier to scan without scrolling.
+
+### Async loading for large properties
+
+Properties larger than **100 KB** are not sent to the browser automatically. Instead, mongo-express renders a `*** LARGE PROPERTY ***` stub with the property's approximate size. Click the stub to fetch the full value on demand. This keeps the collection view fast even when documents contain large embedded objects or binary data.
+
+### Inline media preview
+
+If a field value is a data URI for an image, video, or audio file, mongo-express renders an inline preview directly in the collection view:
+
+- `data:image/...;base64,...` — shows an `<img>` preview
+- `data:video/...;base64,...` — shows a `<video>` player
+- `data:audio/...;base64,...` — shows an `<audio>` player
+
+### Full-width layout
+
+Set `ME_CONFIG_OPTIONS_FULLWIDTH_LAYOUT=true` to use an alternative layout that stretches across the full browser window. This is useful when working with wide documents that have many columns.
+
+---
+
+## Adding a document
+
+<Steps>
+  <Step title="Open the Add Document editor">
+    Click **Add Document** in the collection view toolbar. A CodeMirror editor opens with an empty document template.
+  </Step>
+  <Step title="Enter your document">
+    Type or paste a valid BSON/JSON document. The editor supports all BSON types — see [BSON Data Types](/features/bson-types) for the full syntax reference.
+  </Step>
+  <Step title="Save">
+    Click **Save**. mongo-express inserts the document with `insertOne` and redirects back to the collection view.
+  </Step>
+</Steps>
+
+---
+
+## Editing a document
+
+<Steps>
+  <Step title="Open the document editor">
+    Click on any document row in the collection view to open it in the editor.
+  </Step>
+  <Step title="Make your changes">
+    Edit the document in the CodeMirror editor. All BSON types are supported.
+  </Step>
+  <Step title="Save">
+    Click **Save**. mongo-express replaces the document using `replaceOne` matched against the original document.
+  </Step>
+</Steps>
+
+### Persist edit mode
+
+By default, saving a document returns you to the collection view. If you set `ME_CONFIG_OPTIONS_PERSIST_EDIT_MODE=true`, mongo-express stays on the document editor page after saving. This is convenient when you need to make multiple sequential edits to the same document.
+
+---
+
+## Deleting documents
+
+### Delete a single document
+
+Click the **Delete** button on a document row. If `ME_CONFIG_OPTIONS_CONFIRM_DELETE=true`, a confirmation modal appears before the deletion.
+
+### Bulk delete with a query
+
+Use the search bar to filter documents, then click **Delete** with a query parameter set. mongo-express calls `deleteMany` with the active query, removing all matching documents at once.
+
+---
+
+## Limitations
+
+<Note>
+  Documents must have an `_id` field to be editable. Documents without `_id` can be viewed but not saved back.
+</Note>
+
+- **Binary/BinData**: the `BinData` BSON subtype is not fully tested in the editor.
+- **`_id` required for edits**: when you save a document, mongo-express sets `docBSON._id = req.document._id` to match the original. Documents lacking `_id` cannot be updated this way.
+
+---
+
+## Configuration reference
+
+| Environment variable | Default | Description |
+| --- | --- | --- |
+| `ME_CONFIG_DOCUMENTS_PER_PAGE` | `10` | Number of documents shown per page in the collection view |
+| `ME_CONFIG_OPTIONS_COLLAPSIBLE_JSON` | `true` | Render nested objects as collapsible trees |
+| `ME_CONFIG_OPTIONS_FULLWIDTH_LAYOUT` | `false` | Use full-width page layout |
+| `ME_CONFIG_OPTIONS_PERSIST_EDIT_MODE` | `false` | Stay on the editor page after saving |
+| `ME_CONFIG_OPTIONS_CONFIRM_DELETE` | `false` | Show confirmation modal before deleting |
+| `ME_CONFIG_OPTIONS_READONLY` | `false` | Hide all write operations |
+| `ME_CONFIG_OPTIONS_NO_DELETE` | `false` | Hide delete buttons |

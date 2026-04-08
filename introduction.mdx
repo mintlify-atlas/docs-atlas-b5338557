@@ -1,0 +1,57 @@
+---
+title: "Introduction"
+description: "mongo-express is a web-based admin interface for MongoDB built with Node.js, Express, and Bootstrap 5."
+---
+
+## What is mongo-express?
+
+mongo-express is an open-source, web-based admin interface for MongoDB and compatible databases. It runs as a Node.js application and lets you manage databases, collections, and documents through a browser — no MongoDB client tooling required.
+
+It supports MongoDB, [FerretDB](https://www.ferretdb.com/), and Amazon DocumentDB, and can be deployed as a standalone server, mounted as Express middleware, or run via Docker.
+
+## Key features
+
+- **Multi-database support** — connect to and manage multiple databases from a single interface
+- **Full CRUD** — create, view, update, and delete databases, collections, and documents
+- **GridFS support** — upload, download, and delete large files stored in GridFS buckets
+- **BSON data types** — full support for ObjectId, ISODate, UUID, DBRef, Timestamp, Code, MinKey, MaxKey, and Symbol in the document editor
+- **Basic Auth** — protect the interface with HTTP basic authentication
+- **OpenID Connect (OIDC)** — enterprise SSO via the Authorization Code Flow grant
+- **Docker support** — official Docker Hub image with environment variable configuration
+- **Express middleware** — mount mongo-express at a subpath inside an existing Express app
+- **CSV and JSON export** — export collection data directly from the UI
+- **Responsive UI** — Bootstrap 5 interface that works on small screens
+- **Database allow/deny lists** — whitelist or blacklist specific databases
+- **TLS/SSL** — custom CA, client certificates, and CA validation controls
+- **Replica set support** — connect to MongoDB replica sets via the connection string
+- **Read-only mode** — hide all write controls for safe read-only access
+- **Async large-property loading** — properties over 100 KB load on demand to keep the collection view fast
+
+## Compatibility
+
+| Backend             | Notes                                              |
+| ------------------- | -------------------------------------------------- |
+| MongoDB             | Fully supported                                    |
+| FerretDB            | Compatible                                         |
+| Amazon DocumentDB   | Compatible (enable `awsDocumentDb` flag)           |
+
+## Requirements
+
+- **Node.js** `>=18.18`
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="bolt" href="/quickstart">
+    Install mongo-express and connect to MongoDB in minutes.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration">
+    Learn all configuration options for mongodb, site, auth, and more.
+  </Card>
+  <Card title="Authentication" icon="lock" href="/authentication/basic-auth">
+    Set up Basic Auth or OpenID Connect to secure your instance.
+  </Card>
+  <Card title="Docker" icon="docker" href="/deployment/docker">
+    Run mongo-express with Docker or Docker Compose.
+  </Card>
+</CardGroup>

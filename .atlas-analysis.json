@@ -1,0 +1,90 @@
+{
+  "projectType": "saas",
+  "projectName": "mongo-express",
+  "projectDescription": "A web-based admin interface for MongoDB, deployable as a standalone app, Docker container, or Express middleware.",
+  "theme": "palm",
+  "primaryColor": "#fac704",
+  "lightColor": "#c12306",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/npm",
+              "deployment/docker",
+              "deployment/kubernetes",
+              "deployment/middleware"
+            ]
+          },
+          {
+            "group": "Authentication",
+            "pages": [
+              "authentication/basic-auth",
+              "authentication/oidc"
+            ]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/databases-collections",
+              "features/documents",
+              "features/gridfs",
+              "features/search",
+              "features/bson-types"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/environment-variables",
+              "reference/security",
+              "reference/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Connect to multiple MongoDB databases from a single interface",
+    "Full CRUD operations for databases, collections, and documents",
+    "GridFS support for managing large file uploads",
+    "BSON data type support (ObjectId, ISODate, UUID, DBRef, Timestamp, etc.)",
+    "Basic Auth and OpenID Connect (OIDC) authentication",
+    "Docker-ready with environment variable configuration",
+    "Express middleware mounting for embedding in existing apps",
+    "CSV and JSON export for collections",
+    "Inline media preview (audio, video, images) in collection view",
+    "Responsive Bootstrap 5 UI with collapsible JSON viewer"
+  ],
+  "publicApiSurface": [
+    "middleware(config) — Express middleware export from lib/middleware.js",
+    "app.js — Standalone CLI entry point (bin: ./app.js)",
+    "config.default.js — Configuration schema with all options",
+    "ME_CONFIG_MONGODB_URL — MongoDB connection string env var",
+    "ME_CONFIG_MONGODB_ENABLE_ADMIN — Enable admin access env var",
+    "ME_CONFIG_BASICAUTH_ENABLED — Enable basic auth env var",
+    "ME_CONFIG_OIDCAUTH_ENABLED — Enable OIDC auth env var",
+    "ME_CONFIG_OPTIONS_READONLY — Read-only mode env var",
+    "ME_CONFIG_OPTIONS_NO_DELETE — Disable delete operations env var",
+    "ME_CONFIG_SITE_GRIDFS_ENABLED — Enable GridFS env var",
+    "GET /db/:database/:collection — View collection documents",
+    "POST /db/:database/:collection — Add document",
+    "PUT /db/:database/:collection/:document — Update document",
+    "DELETE /db/:database/:collection/:document — Delete document",
+    "GET /db/:database/gridFS/:bucket — View GridFS bucket",
+    "POST /db/:database/gridFS/:bucket — Upload file to GridFS"
+  ]
+}

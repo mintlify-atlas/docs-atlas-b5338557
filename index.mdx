@@ -1,97 +1,65 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "mongo-express"
+description: "A web-based admin interface for MongoDB. Manage databases, collections, and documents from your browser."
 ---
 
-## Setting up
+mongo-express is an open-source web UI for MongoDB. Connect it to any MongoDB instance — local, remote, or Atlas — and get full CRUD access to your data through a clean browser interface. Deploy it as a standalone app, a Docker container, or mount it as Express middleware inside your existing Node.js app.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get mongo-express running against your MongoDB instance in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Configuration" icon="sliders" href="/configuration">
+    Learn all the options to tailor mongo-express to your environment
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Docker Deployment" icon="docker" href="/deployment/docker">
+    Run mongo-express as a container with environment variable config
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Authentication" icon="lock" href="/authentication/basic-auth">
+    Secure your instance with Basic Auth or OpenID Connect
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Databases & Collections" icon="database" href="/features/databases-collections">
+    Create, rename, and drop databases and collections
+  </Card>
+  <Card title="Documents" icon="file-lines" href="/features/documents">
+    View, add, edit, and delete documents with a rich JSON editor
+  </Card>
+  <Card title="GridFS" icon="folder-open" href="/features/gridfs">
+    Upload and manage large files stored in MongoDB GridFS buckets
+  </Card>
+  <Card title="Search" icon="magnifying-glass" href="/features/search">
+    Simple and advanced query search with full MongoDB find() support
+  </Card>
+  <Card title="BSON Types" icon="code" href="/features/bson-types">
+    Work with ObjectId, ISODate, UUID, DBRef, Timestamp, and more
+  </Card>
+  <Card title="Environment Variables" icon="gear" href="/reference/environment-variables">
+    Complete reference for all ME_CONFIG_* environment variables
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Deployment options
 
-## Need inspiration?
+<Steps>
+  <Step title="Choose your deployment method">
+    Run mongo-express as a **standalone CLI app**, a **Docker container**, as a **Kubernetes deployment**, or mount it as **Express middleware** inside your Node.js app.
+  </Step>
+  <Step title="Connect to MongoDB">
+    Set your MongoDB connection string via `ME_CONFIG_MONGODB_URL` or the `--url` CLI flag. mongo-express supports standard MongoDB URIs including replica sets, TLS, and authentication.
+  </Step>
+  <Step title="Secure the interface">
+    Enable Basic Authentication or OpenID Connect (OIDC) before exposing mongo-express to any network. The default credentials are intentionally unsafe and must be changed.
+  </Step>
+  <Step title="Manage your data">
+    Open your browser at `http://localhost:8081` and start browsing databases, running queries, editing documents, and managing files.
+  </Step>
+</Steps>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Warning>
+  mongo-express should only be used in private, trusted environments. The JSON document editor executes JavaScript in a virtual machine — never expose it to untrusted users or the public internet without authentication.
+</Warning>

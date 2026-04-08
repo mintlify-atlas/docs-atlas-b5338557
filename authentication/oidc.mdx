@@ -1,0 +1,183 @@
+---
+title: 'OpenID Connect (OIDC)'
+description: 'Delegate authentication to an external identity provider using the OAuth2 Authorization Code Flow.'
+---
+
+OIDC authentication offloads login to an external identity provider (IdP) such as Auth0, Keycloak, or Okta. When a user visits mongo-express, they are redirected to the IdP to authenticate. On success, the IdP redirects back to the application's `/callback` endpoint and the session is established.
+
+The implementation uses the [`express-openid-connect`](https://github.com/auth0/express-openid-connect) library, which is a **peer dependency** — it is not bundled with mongo-express by default.
+
+<Note>
+  OIDC and basic authentication are mutually exclusive. Only one can be active at a time. If `ME_CONFIG_OIDCAUTH_ENABLED` is `"true"`, basic auth is ignored even if also enabled.
+</Note>
+
+## Prerequisites
+
+### Install the peer dependency
+
+When running mongo-express as a **package**, install `express-openid-connect` alongside it:
+
+<CodeGroup>
+
+```bash yarn
+yarn add express-openid-connect
+```
+
+```bash npm
+npm install express-openid-connect
+```
+
+```bash pnpm
+pnpm add express-openid-connect
+```
+
+</CodeGroup>
+
+### Docker builds
+
+When building a Docker image, pass the `ENABLE_OIDC` build argument. This installs `express-openid-connect` during the image build:
+
+```bash
+docker build -t mongo-express --build-arg ENABLE_OIDC=true .
+docker run -it --rm -p 8081:8081 --network some-network mongo-express
+```
+
+## Set up your identity provider
+
+Register a new OAuth2 / OIDC application (client) with your identity provider. The client **must** support the Authorization Code Flow grant.
+
+When registering, set the redirect URI to:
+
+```
+<base-url>/callback
+```
+
+For example, if mongo-express is hosted at `https://example.com/mongo-express`, the redirect URI is:
+
+```
+https://example.com/mongo-express/callback
+```
+
+## Configure mongo-express
+
+### Environment variables
+
+<Steps>
+  <Step title="Enable OIDC authentication">
+    ```bash
+    ME_CONFIG_OIDCAUTH_ENABLED=true
+    ```
+  </Step>
+  <Step title="Set the identity provider and client details">
+    ```bash
+    ME_CONFIG_OIDCAUTH_ISSUER=<authority>
+    ME_CONFIG_OIDCAUTH_CLIENTID=<client-id>
+    ME_CONFIG_OIDCAUTH_CLIENTSECRET=<client-secret>
+    ```
+
+    `ME_CONFIG_OIDCAUTH_ISSUER` is the root URL of the IdP. The library will fetch the OpenID Connect discovery document from `<issuer>/.well-known/openid-configuration`.
+
+    `ME_CONFIG_OIDCAUTH_CLIENTSECRET` is optional for public clients.
+  </Step>
+  <Step title="Set the flow secret and base URL">
+    ```bash
+    ME_CONFIG_OIDCAUTH_SECRET=<random-generated-string>
+    ME_CONFIG_OIDCAUTH_BASEURL=https://<domain>/<base-url>
+    ```
+
+    `ME_CONFIG_OIDCAUTH_SECRET` is a random string used to initialise the Authorization Code Flow. Generate it with a secure random source.
+
+    `ME_CONFIG_OIDCAUTH_BASEURL` is used to build the redirect URL (`<base-url>/callback`). If not set, `ME_CONFIG_SITE_BASEURL` is used as a fallback.
+  </Step>
+  <Step title="Set the cookie secret and site base URL">
+    ```bash
+    ME_CONFIG_SITE_COOKIESECRET=<cookie-signing-secret>
+    ME_CONFIG_SITE_BASEURL=/<base-url>
+    ```
+
+    `ME_CONFIG_SITE_COOKIESECRET` is required for cookie signing. It must be a non-empty random string.
+  </Step>
+</Steps>
+
+### Complete .env example
+
+```bash
+ME_CONFIG_OIDCAUTH_ENABLED=true
+ME_CONFIG_OIDCAUTH_BASEURL=https://<domain>/<base-url>
+ME_CONFIG_OIDCAUTH_ISSUER=<authority>
+ME_CONFIG_OIDCAUTH_CLIENTID=<client-id>
+ME_CONFIG_OIDCAUTH_CLIENTSECRET=<client-secret>
+ME_CONFIG_OIDCAUTH_SECRET=<random-generated-string>
+ME_CONFIG_SITE_COOKIESECRET=<client-secret>
+ME_CONFIG_SITE_BASEURL=/<base-url>
+```
+
+## Configuration reference
+
+<ParamField path="ME_CONFIG_OIDCAUTH_ENABLED" type="boolean" default="false" required>
+  Enable OIDC authentication. Send the string `"true"` or `"false"`.
+</ParamField>
+
+<ParamField path="ME_CONFIG_OIDCAUTH_ISSUER" type="string" required>
+  Root URL of the identity provider (OAuth2 issuer). The library fetches the discovery document from `<issuer>/.well-known/openid-configuration`.
+</ParamField>
+
+<ParamField path="ME_CONFIG_OIDCAUTH_CLIENTID" type="string" required>
+  OAuth2 client ID. The client must be private and must support the Authorization Code Flow grant.
+</ParamField>
+
+<ParamField path="ME_CONFIG_OIDCAUTH_CLIENTSECRET" type="string">
+  OAuth2 client secret. Optional for public clients.
+</ParamField>
+
+<ParamField path="ME_CONFIG_OIDCAUTH_SECRET" type="string" required>
+  A random secret used by `express-openid-connect` to initialise the Authorization Code Flow.
+</ParamField>
+
+<ParamField path="ME_CONFIG_OIDCAUTH_BASEURL" type="string">
+  Base URL of the mongo-express instance. Used to build the redirect URI: `<base-url>/callback`. Falls back to `ME_CONFIG_SITE_BASEURL` if not set.
+</ParamField>
+
+<ParamField path="ME_CONFIG_SITE_COOKIESECRET" type="string" required>
+  Secret used by the `cookie-parser` middleware to sign cookies. Required when OIDC is enabled.
+</ParamField>
+
+<ParamField path="ME_CONFIG_SITE_BASEURL" type="string" default="/">
+  Base URL path where mongo-express is mounted (e.g., `/mongo-express/`). Used as a fallback for `ME_CONFIG_OIDCAUTH_BASEURL`. Include leading and trailing slashes.
+</ParamField>
+
+## File-based secrets
+
+All sensitive OIDC values support a `_FILE` variant that reads the value from the first line of a file on disk. This is recommended for Docker Swarm secrets and Kubernetes secrets.
+
+| Variable | File variant |
+| --- | --- |
+| `ME_CONFIG_OIDCAUTH_ISSUER` | `ME_CONFIG_OIDCAUTH_ISSUER_FILE` |
+| `ME_CONFIG_OIDCAUTH_CLIENTID` | `ME_CONFIG_OIDCAUTH_CLIENTID_FILE` |
+| `ME_CONFIG_OIDCAUTH_CLIENTSECRET` | `ME_CONFIG_OIDCAUTH_CLIENTSECRET_FILE` |
+| `ME_CONFIG_OIDCAUTH_SECRET` | `ME_CONFIG_OIDCAUTH_SECRET_FILE` |
+| `ME_CONFIG_OIDCAUTH_BASEURL` | `ME_CONFIG_OIDCAUTH_BASEURL_FILE` |
+
+## config.js equivalent
+
+If you configure mongo-express via `config.js`, use the `oidcAuth` object:
+
+```javascript
+useOidcAuth: true,
+oidcAuth: {
+  issuerBaseURL: '<authority>',
+  baseURL: 'https://<domain>/<base-url>',
+  clientID: '<client-id>',
+  clientSecret: '<client-secret>',
+  secret: '<random-generated-string>',
+  clientAuthMethod: 'client_secret_basic',
+  idpLogout: true,
+  authorizationParams: {
+    response_type: 'code',
+  },
+},
+```
+
+<Tip>
+  Set `idpLogout: true` (the default) to redirect users to the IdP logout endpoint when they log out of mongo-express, ensuring the IdP session is also terminated.
+</Tip>

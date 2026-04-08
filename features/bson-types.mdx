@@ -1,0 +1,189 @@
+---
+title: "BSON Data Types"
+description: "Use ObjectId, ISODate, UUID, DBRef, Timestamp, Code, MinKey, MaxKey, and Symbol in the mongo-express document editor."
+---
+
+The mongo-express document editor understands BSON types natively. You can use these types directly when adding or editing documents — just type the constructor syntax and mongo-express will serialize the value to the correct BSON type when saving.
+
+<Note>
+  All JavaScript numbers are 64-bit floating points. There is no separate integer type in the editor.
+</Note>
+
+---
+
+## Supported types
+
+<AccordionGroup>
+  <Accordion title="Native JavaScript types">
+
+Strings, numbers, booleans, `null`, arrays, and plain objects are all supported directly.
+
+```javascript
+{
+  "name": "hello world",
+  "count": 42,
+  "ratio": 4.4,
+  "active": true,
+  "tags": ["mongodb", "express"],
+  "address": { "city": "Berlin" },
+  "nothing": null
+}
+```
+
+  </Accordion>
+
+  <Accordion title="ObjectID / ObjectId">
+
+```javascript
+// Create a new ObjectId
+ObjectId()
+
+// Use an existing ObjectId from a 24-character hex string
+ObjectId("507f1f77bcf86cd799439011")
+```
+
+`ObjectId` and `ObjectID` are both accepted.
+
+  </Accordion>
+
+  <Accordion title="ISODate">
+
+```javascript
+// Current timestamp
+ISODate()
+
+// Specific timestamp
+ISODate("2012-05-14T16:20:09.314Z")
+
+// JavaScript Date constructor (equivalent to ISODate())
+new Date()
+```
+
+  </Accordion>
+
+  <Accordion title="UUID">
+
+```javascript
+// Generate a new UUID v4
+UUID()
+
+// Use an existing UUID (dashes optional)
+UUID("dee11d4e-63c6-4d90-983c-5c9f1e79e96c")
+UUID("dee11d4e63c64d90983c5c9f1e79e96c")
+
+// Constructor form also accepted
+new UUID()
+```
+
+  </Accordion>
+
+  <Accordion title="DBRef">
+
+```javascript
+// Reference to a document in another collection
+DBRef("collection", "4fb1299686a989240b000001")
+
+// Reference with an explicit database
+DBRef("collection", "4fb1299686a989240b000001", "mydb")
+```
+
+The second argument is the ID string, not an `ObjectId` type. The `database` argument is optional.
+
+  </Accordion>
+
+  <Accordion title="Timestamp">
+
+```javascript
+// Timestamp with value 0
+Timestamp()
+
+// Timestamp with explicit time and ordinal
+Timestamp(ISODate(), 0)
+```
+
+See the [MongoDB Timestamp documentation](https://www.mongodb.com/docs/mongodb-shell/reference/data-types/#timestamp) for details on how the two components (time and ordinal) are used by MongoDB internally.
+
+  </Accordion>
+
+  <Accordion title="Code">
+
+```javascript
+// Native JavaScript function
+Code(function() { alert('Hello World!') })
+
+// String form
+Code("function() { return 1; }")
+```
+
+Specifying a scope/context is not supported.
+
+  </Accordion>
+
+  <Accordion title="MinKey">
+
+```javascript
+MinKey()
+```
+
+Represents the smallest possible BSON value. Useful for range queries at the lower bound.
+
+  </Accordion>
+
+  <Accordion title="MaxKey">
+
+```javascript
+MaxKey()
+```
+
+Represents the largest possible BSON value. Useful for range queries at the upper bound.
+
+  </Accordion>
+
+  <Accordion title="Symbol">
+
+```javascript
+Symbol("my-symbol")
+```
+
+The BSON Symbol type is deprecated in MongoDB but is still supported in the editor for compatibility.
+
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Example document
+
+The following document uses every supported BSON type and can be pasted directly into the mongo-express document editor:
+
+```javascript
+{
+  "_id": ObjectId(),
+  "dates": {
+    "date": ISODate("2012-05-14T16:20:09.314Z"),
+    "new_date": ISODate(),
+    "alternative": new Date()
+  },
+  "photo": "data:image/jpeg;base64,/9j/4...",
+  "video": "data:video/webm;base64,GkXfo...",
+  "audio": "data:audio/ogg;base64,T2dnUw...",
+  "bool": true,
+  "string": "hello world!",
+  "list of numbers": [
+    123,
+    111e+87,
+    4.4,
+    -12345.765
+  ],
+  "reference": DBRef("collection", "4fb1299686a989240b000001"),
+  "ts": Timestamp(ISODate(), 1),
+  "minkey": MinKey(),
+  "maxkey": MaxKey(),
+  "func": Code(function() { alert('Hello World!') }),
+  "symbol": Symbol("test")
+}
+```
+
+<Note>
+  The media fields (`photo`, `video`, `audio`) use data URI strings. mongo-express renders these as inline previews in the collection view.
+</Note>

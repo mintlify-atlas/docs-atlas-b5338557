@@ -1,0 +1,129 @@
+---
+title: "Search"
+description: "Query documents in a collection using Simple or Advanced search with full MongoDB find() support."
+---
+
+mongo-express provides two search modes in the collection view: **Simple** and **Advanced**. Both modes pass their parameters to MongoDB's `db.collection.find()` under the hood, but they differ in how much control you have over the query.
+
+<Tabs>
+  <Tab title="Simple search">
+
+Simple search is designed for quick lookups by a single field.
+
+**How it works:**
+
+You provide a `key` (field name) and a `value`. mongo-express constructs a MongoDB `find()` query of the form `{ key: value }` and passes an empty projection (`{}`) so all fields are returned.
+
+**Example:**
+
+Find all documents where `status` is `"active"`:
+
+| Field | Value |
+| --- | --- |
+| Key | `status` |
+| Value | `active` |
+
+This produces the query:
+
+```javascript
+db.collection.find({ "status": "active" }, {})
+```
+
+**Value types:**
+
+The simple search form includes a type selector that coerces the value before querying:
+
+| Type code | Description |
+| --- | --- |
+| `S` | String (no conversion) |
+| `N` | Number |
+| `O` | ObjectId |
+| `R` | Regular expression (case-insensitive) |
+| `U` | UUID |
+| `J` | JSON (parsed as a document) |
+
+  </Tab>
+  <Tab title="Advanced search">
+
+Advanced search lets you pass a raw MongoDB query filter and projection directly to `db.collection.find()`.
+
+**How it works:**
+
+You provide two JSON objects:
+
+- **Find**: the query filter, passed as the first argument to `find()`
+- **Projection**: controls which fields are returned, passed as the second argument
+
+Both objects are parsed by mongo-express and forwarded directly to MongoDB — you have full access to all MongoDB query operators.
+
+**Example:**
+
+Find all users older than 25, returning only their name and age:
+
+```json
+Find
+{ "age": { "$gt": 25 } }
+```
+
+```json
+Projection
+{ "name": 1, "age": 1 }
+```
+
+This produces:
+
+```javascript
+db.collection.find({ "age": { "$gt": 25 } }, { "name": 1, "age": 1 })
+```
+
+**Supported query operators:**
+
+Because the `find` object is passed directly to MongoDB, all standard query operators are supported — for example:
+
+- Comparison: `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$ne`, `$in`, `$nin`
+- Logical: `$and`, `$or`, `$not`, `$nor`
+- Element: `$exists`, `$type`
+- Evaluation: `$regex`, `$expr`, `$mod`
+- Array: `$all`, `$elemMatch`, `$size`
+
+See the [MongoDB db.collection.find() documentation](https://www.mongodb.com/docs/manual/reference/method/db.collection.find/) for the full reference and examples.
+
+  </Tab>
+</Tabs>
+
+---
+
+## Query parsing
+
+mongo-express uses the `mongodb-query-parser` library to safely parse the query strings entered in the search form before passing them to MongoDB. This means you can use BSON type constructors directly in your advanced query — for example:
+
+```json
+{ "_id": ObjectId("507f1f77bcf86cd799439011") }
+```
+
+```json
+{ "createdAt": { "$gt": ISODate("2024-01-01T00:00:00Z") } }
+```
+
+<Tip>
+  Use Advanced search with an empty `find` object (`{}`) and a custom `projection` to quickly select only the fields you care about across the whole collection.
+</Tip>
+
+---
+
+## Aggregate pipeline mode
+
+In addition to simple and advanced `find()` queries, mongo-express supports running **aggregation pipelines** directly from the collection view.
+
+When the query field contains a JSON array, mongo-express treats it as an aggregation pipeline and runs it using `db.collection.aggregate()`. Check the **Run Aggregate** option in the search form to enable this mode.
+
+**Example pipeline** — group documents by status and count them:
+
+```json
+[
+  { "$group": { "_id": "$status", "count": { "$sum": 1 } } },
+  { "$sort": { "count": -1 } }
+]
+```
+
+The `allowDiskUse` setting in your configuration is respected for aggregate queries — set `ME_CONFIG_MONGODB_ALLOW_DISK_USE=true` to remove the 100 MB memory limit per pipeline stage.

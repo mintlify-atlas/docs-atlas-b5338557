@@ -1,0 +1,93 @@
+---
+title: 'Basic authentication'
+description: 'Protect the mongo-express web interface with a username and password login prompt using HTTP Basic Auth.'
+---
+
+Basic authentication gates access to the mongo-express UI behind a browser-native username/password prompt. When enabled, every request to the interface is intercepted by the `basic-auth-connect` middleware before any route handler runs.
+
+<Warning>
+  The default credentials are `admin` / `pass`. These are intentionally insecure placeholders. Always change them before exposing mongo-express to any network.
+</Warning>
+
+## Enable basic auth
+
+Set the `ME_CONFIG_BASICAUTH_ENABLED` environment variable to `"true"` to turn on basic authentication.
+
+```bash
+ME_CONFIG_BASICAUTH_ENABLED=true
+```
+
+## Configuration options
+
+<ParamField path="ME_CONFIG_BASICAUTH_ENABLED" type="boolean" default="false">
+  Enable basic authentication. Send the string `"true"` or `"false"`.
+</ParamField>
+
+<ParamField path="ME_CONFIG_BASICAUTH_USERNAME" type="string" default="admin">
+  Login username for the web interface.
+</ParamField>
+
+<ParamField path="ME_CONFIG_BASICAUTH_PASSWORD" type="string" default="pass">
+  Login password for the web interface.
+</ParamField>
+
+<ParamField path="ME_CONFIG_BASICAUTH_USERNAME_FILE" type="string">
+  Path to a file whose first line contains the username. Takes precedence over `ME_CONFIG_BASICAUTH_USERNAME` when set. Use with Docker Swarm secrets or Kubernetes secrets.
+</ParamField>
+
+<ParamField path="ME_CONFIG_BASICAUTH_PASSWORD_FILE" type="string">
+  Path to a file whose first line contains the password. Takes precedence over `ME_CONFIG_BASICAUTH_PASSWORD` when set. Use with Docker Swarm secrets or Kubernetes secrets.
+</ParamField>
+
+## Docker example
+
+<Steps>
+  <Step title="Start MongoDB">
+    Ensure a MongoDB container is running on a shared Docker network, for example `web_default`.
+  </Step>
+  <Step title="Run mongo-express with basic auth">
+    Pass the credentials as environment variables:
+
+    ```bash
+    docker run -it --rm \
+        --name mongo-express \
+        --network web_default \
+        -p 8081:8081 \
+        -e ME_CONFIG_BASICAUTH_ENABLED="true" \
+        -e ME_CONFIG_BASICAUTH_USERNAME="mongo-express-user" \
+        -e ME_CONFIG_BASICAUTH_PASSWORD="fairly-long-password" \
+        -e ME_CONFIG_MONGODB_URL="mongodb://some-mongo:27017" \
+        mongo-express
+    ```
+  </Step>
+  <Step title="Open the interface">
+    Visit `http://localhost:8081`. The browser will prompt for the username and password you configured.
+  </Step>
+</Steps>
+
+## config.js example
+
+If you are using a `config.js` file instead of environment variables, set the following fields:
+
+```javascript
+useBasicAuth: true,
+basicAuth: {
+  username: 'your-username',
+  password: 'your-secure-password',
+},
+```
+
+## File-based secrets
+
+The `_FILE` variants let you supply credentials from files on disk rather than plain environment variables. This is the recommended approach for Docker Swarm secrets and Kubernetes secrets, where secrets are mounted as files inside the container.
+
+```bash
+ME_CONFIG_BASICAUTH_USERNAME_FILE=/run/secrets/me_username
+ME_CONFIG_BASICAUTH_PASSWORD_FILE=/run/secrets/me_password
+```
+
+When a `_FILE` variable is set and the file exists, its value overrides the corresponding plain environment variable. The first line of the file is used, with leading and trailing whitespace stripped.
+
+<Note>
+  `ME_CONFIG_BASICAUTH` (without `_ENABLED`) is a deprecated alias for `ME_CONFIG_BASICAUTH_ENABLED`. It still works but will be removed in a future release. Use `ME_CONFIG_BASICAUTH_ENABLED` instead.
+</Note>

@@ -1,0 +1,235 @@
+---
+title: "Configuration"
+description: "Full reference for all mongo-express configuration options, organized by section."
+---
+
+## config.js vs config.default.js
+
+mongo-express ships with a `config.default.js` file that defines all available options and their defaults. On startup, the app looks for a `config.js` file in the working directory. If found, it deep-merges `config.js` on top of `config.default.js`, so you only need to specify the values you want to override.
+
+**To create your own config file:**
+
+```bash
+cp node_modules/mongo-express/config.default.js ./config.js
+```
+
+Then edit `config.js` to fit your environment.
+
+<Tip>
+  Environment variables always override the values in `config.js`. This makes it easy to use `config.js` as a base and supply secrets via the environment or a `.env` file without modifying the file itself.
+</Tip>
+
+## .env secrets
+
+At minimum, set the following two secrets in a `.env` file or your environment before starting mongo-express:
+
+```bash .env
+ME_CONFIG_SITE_COOKIESECRET=replace-with-a-random-secret
+ME_CONFIG_SITE_SESSIONSECRET=replace-with-another-random-secret
+```
+
+These are required by the cookie-parser and express-session middleware respectively. mongo-express will start without them but will log warnings.
+
+---
+
+## Configuration sections
+
+<AccordionGroup>
+
+  <Accordion title="mongodb — database connection">
+    Controls how mongo-express connects to MongoDB.
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `connectionString` | string | `undefined` | `ME_CONFIG_MONGODB_URL` | Full MongoDB connection string. Use this instead of individual host/port params. |
+    | `admin` | boolean | `false` | `ME_CONFIG_MONGODB_ENABLE_ADMIN` | Authenticate as admin to view all databases. When `true`, the per-database auth list is ignored. |
+    | `allowDiskUse` | boolean | `false` | `ME_CONFIG_MONGODB_ALLOW_DISK_USE` | Remove the 100 MB RAM limit on each aggregation pipeline stage. |
+    | `awsDocumentDb` | boolean | `false` | `ME_CONFIG_MONGODB_AWS_DOCUMENTDB` | Enable AWS DocumentDB compatibility mode (experimental). |
+    | `whitelist` | string[] | `[]` | — | Show only the listed databases. Empty array disables the whitelist. |
+    | `blacklist` | string[] | `[]` | — | Hide the listed databases. Empty array disables the blacklist. |
+
+    **connectionOptions** (passed directly to the MongoDB driver):
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `tls` | boolean | `false` | `ME_CONFIG_MONGODB_TLS` | Connect using TLS. |
+    | `tlsAllowInvalidCertificates` | boolean | `true` | `ME_CONFIG_MONGODB_TLS_ALLOW_CERTS` | Validate the server certificate against the CA. |
+    | `tlsCAFile` | string | `undefined` | `ME_CONFIG_MONGODB_TLS_CA_FILE` | Path to a CA certificate PEM file. |
+    | `tlsCertificateKeyFile` | string | `undefined` | `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE` | Path to a client certificate + key PEM file. |
+    | `tlsCertificateKeyFilePassword` | string | `undefined` | `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE_PASSWORD` | Password for the client key PEM. |
+    | `maxPoolSize` | number | `4` | — | Number of connections in the connection pool. |
+
+    **Example — connect to a replica set with TLS:**
+
+    ```js config.js
+    export default {
+      mongodb: {
+        connectionString: 'mongodb://user:pass@rs0.example.com:27017,rs1.example.com:27017/?replicaSet=rs0',
+        admin: true,
+        connectionOptions: {
+          tls: true,
+          tlsCAFile: '/etc/ssl/mongo-ca.pem',
+        },
+      },
+    };
+    ```
+  </Accordion>
+
+  <Accordion title="site — server and session settings">
+    Controls the HTTP server, base URL, SSL, and session behaviour.
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `baseUrl` | string | `/` | `ME_CONFIG_SITE_BASEURL` | URL prefix for all routes. Include leading and trailing slashes, e.g. `/mongo-express/`. |
+    | `host` | string | `localhost` | `VCAP_APP_HOST` | Address the server listens on. |
+    | `port` | number | `8081` | `PORT` | Port the server listens on. |
+    | `cookieKeyName` | string | `mongo-express` | — | Name of the session cookie. |
+    | `cookieSecret` | string | `undefined` | `ME_CONFIG_SITE_COOKIESECRET` | Secret used by cookie-parser to sign cookies. |
+    | `sessionSecret` | string | `undefined` | `ME_CONFIG_SITE_SESSIONSECRET` | Secret used by express-session to sign the session ID cookie. |
+    | `requestSizeLimit` | string | `50mb` | `ME_CONFIG_REQUEST_SIZE` | Maximum body size for CRUD operations. |
+    | `sslEnabled` | boolean | `false` | `ME_CONFIG_SITE_SSL_ENABLED` | Enable HTTPS. |
+    | `sslCert` | string | `''` | `ME_CONFIG_SITE_SSL_CRT_PATH` | Path to the SSL certificate file. |
+    | `sslKey` | string | `''` | `ME_CONFIG_SITE_SSL_KEY_PATH` | Path to the SSL key file. |
+
+    The `healthCheck.path` option configures the health check endpoint path:
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `healthCheck.path` | string | `/status` | `ME_CONFIG_HEALTH_CHECK_PATH` | Path for the health check endpoint. Returns `{"status":"ok"}` when the server is running. Include the leading slash. |
+
+    **Example — mount at a subpath:**
+
+    ```js config.js
+    export default {
+      site: {
+        baseUrl: '/mongo-express/',
+        port: 8081,
+      },
+    };
+    ```
+  </Accordion>
+
+  <Accordion title="authentication — Basic Auth and OIDC">
+    mongo-express supports two authentication methods: HTTP Basic Auth and OpenID Connect. Both are disabled by default.
+
+    **Basic Auth**
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `useBasicAuth` | boolean | `false` | `ME_CONFIG_BASICAUTH_ENABLED` | Enable HTTP Basic Auth for the web UI. |
+    | `basicAuth.username` | string | `admin` | `ME_CONFIG_BASICAUTH_USERNAME` | Login username. |
+    | `basicAuth.password` | string | `pass` | `ME_CONFIG_BASICAUTH_PASSWORD` | Login password. |
+
+    **OpenID Connect (OIDC)**
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `useOidcAuth` | boolean | `false` | `ME_CONFIG_OIDCAUTH_ENABLED` | Enable OIDC authentication. Requires the `express-openid-connect` peer dependency. |
+    | `oidcAuth.issuerBaseURL` | string | `undefined` | `ME_CONFIG_OIDCAUTH_ISSUER` | OIDC issuer URL, e.g. `https://auth.example.com`. |
+    | `oidcAuth.baseURL` | string | `/` | `ME_CONFIG_OIDCAUTH_BASEURL` | Application base URL used to build the redirect URI (`<baseURL>/callback`). |
+    | `oidcAuth.clientID` | string | `undefined` | `ME_CONFIG_OIDCAUTH_CLIENTID` | OAuth2 client ID. |
+    | `oidcAuth.clientSecret` | string | `undefined` | `ME_CONFIG_OIDCAUTH_CLIENTSECRET` | OAuth2 client secret. |
+    | `oidcAuth.secret` | string | `undefined` | `ME_CONFIG_OIDCAUTH_SECRET` | Random secret used to initialise the Authorization Code Flow. |
+    | `oidcAuth.clientAuthMethod` | string | `client_secret_basic` | — | Client authentication method. |
+    | `oidcAuth.idpLogout` | boolean | `true` | — | Redirect to the identity provider on logout. |
+
+    <Warning>
+      Never leave `basicAuth.username` and `basicAuth.password` at their defaults (`admin` / `pass`). mongo-express prints a console warning at startup when these defaults are detected.
+    </Warning>
+
+    **Example — enable Basic Auth:**
+
+    ```js config.js
+    export default {
+      useBasicAuth: true,
+      basicAuth: {
+        username: 'your-username',
+        password: 'your-secure-password',
+      },
+    };
+    ```
+
+    **Example — enable OIDC:**
+
+    ```js config.js
+    export default {
+      useOidcAuth: true,
+      oidcAuth: {
+        issuerBaseURL: 'https://auth.example.com',
+        baseURL: 'https://app.example.com/mongo-express',
+        clientID: 'your-client-id',
+        clientSecret: 'your-client-secret',
+        secret: 'a-long-random-string',
+      },
+    };
+    ```
+  </Accordion>
+
+  <Accordion title="options — UI and behaviour">
+    Fine-grained controls for the collection view, document editor, and UI features.
+
+    | Field | Type | Default | Environment variable | Description |
+    | --- | --- | --- | --- | --- |
+    | `documentsPerPage` | number | `10` | `ME_CONFIG_DOCUMENTS_PER_PAGE` | Number of documents shown per page in collection view. |
+    | `maxPropSize` | number | `100000` | — | Maximum size (bytes) of a single property before async on-demand loading kicks in (default 100 KB). |
+    | `maxRowSize` | number | `1000000` | — | Maximum size (bytes) of a single row in collection view (default 1 MB). |
+    | `readOnly` | boolean | `false` | `ME_CONFIG_OPTIONS_READONLY` | Hide all write controls. Users can browse but not modify data. |
+    | `noDelete` | boolean | `false` | `ME_CONFIG_OPTIONS_NO_DELETE` | Hide all delete controls. |
+    | `noExport` | boolean | `false` | `ME_CONFIG_OPTIONS_NO_EXPORT` | Hide all export controls. |
+    | `confirmDelete` | boolean | `false` | `ME_CONFIG_OPTIONS_CONFIRM_DELETE` | Show a confirmation modal before deleting a document or collection. |
+    | `persistEditMode` | boolean | `false` | `ME_CONFIG_OPTIONS_PERSIST_EDIT_MODE` | Stay on the same page after saving a document, instead of returning to the collection view. |
+    | `collapsibleJSON` | boolean | `true` | `ME_CONFIG_OPTIONS_COLLAPSIBLE_JSON` | Display nested JSON as collapsible trees. |
+    | `collapsibleJSONDefaultUnfold` | number \| `"all"` | `1` | — | Default depth to unfold when `collapsibleJSON` is `true`. Use `"all"` to unfold everything. |
+    | `gridFSEnabled` | boolean | `false` | `ME_CONFIG_SITE_GRIDFS_ENABLED` | Enable the GridFS file management UI. |
+    | `fullwidthLayout` | boolean | `false` | `ME_CONFIG_OPTIONS_FULLWIDTH_LAYOUT` | Use a full-width page layout instead of the centred default. |
+    | `console` | boolean | `true` | — | Print startup messages to stdout. |
+
+    **Example — read-only instance with confirmation on delete:**
+
+    ```js config.js
+    export default {
+      options: {
+        readOnly: true,
+        confirmDelete: true,
+        documentsPerPage: 25,
+        collapsibleJSON: true,
+        collapsibleJSONDefaultUnfold: 2,
+      },
+    };
+    ```
+  </Accordion>
+
+</AccordionGroup>
+
+## Complete config.js example
+
+The following shows a complete `config.js` exporting only the values you are likely to change. Omitted fields inherit from `config.default.js`.
+
+```js config.js
+export default {
+  mongodb: {
+    connectionString: 'mongodb://127.0.0.1:27017',
+    admin: true,
+  },
+
+  site: {
+    baseUrl: '/',
+    port: 8081,
+  },
+
+  useBasicAuth: true,
+  basicAuth: {
+    username: 'your-username',
+    password: 'your-secure-password',
+  },
+
+  options: {
+    documentsPerPage: 25,
+    confirmDelete: true,
+    gridFSEnabled: false,
+    readOnly: false,
+    noDelete: false,
+    noExport: false,
+  },
+};
+```

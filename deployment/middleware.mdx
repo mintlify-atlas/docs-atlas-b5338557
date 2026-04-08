@@ -1,0 +1,140 @@
+---
+title: 'Express Middleware'
+description: 'Embed mongo-express inside an existing Express application by mounting it as a sub-path middleware.'
+---
+
+mongo-express can be mounted as a standard Express middleware inside your own application. This lets you expose the database UI at a sub-path (for example `/mongo_express`) alongside your existing routes.
+
+<Warning>
+  Only mount mongo-express in private or internal applications. The interface can execute arbitrary JavaScript on the server. It must never be exposed to untrusted users or the public internet.
+</Warning>
+
+## Installation
+
+Install mongo-express as a dependency in your project:
+
+<CodeGroup>
+
+```bash npm
+npm i mongo-express
+```
+
+```bash yarn
+yarn add mongo-express
+```
+
+```bash pnpm
+pnpm add mongo-express
+```
+
+</CodeGroup>
+
+## Middleware export
+
+The middleware is exported from `mongo-express/lib/middleware`. This is the package's main export, defined in `package.json`:
+
+```json
+"exports": "./lib/middleware.js"
+```
+
+Import it using either CommonJS or ES module syntax:
+
+<CodeGroup>
+
+```javascript CommonJS
+const mongo_express = require('mongo-express/lib/middleware')
+```
+
+```javascript ES modules
+import mongo_express from 'mongo-express/lib/middleware'
+```
+
+</CodeGroup>
+
+## Basic usage
+
+```javascript
+var mongo_express = require('mongo-express/lib/middleware')
+var mongo_express_config = require('./mongo_express_config')
+
+app.use('/mongo_express', mongo_express(mongo_express_config))
+```
+
+`mongo_express(config)` returns a Promise that resolves to an Express sub-application. Pass it directly to `app.use()` — Express handles the Promise automatically in Express 5, or you can `await` it first.
+
+## Complete example
+
+A minimal Express application that mounts mongo-express at `/mongo_express`:
+
+```javascript
+import express from 'express'
+import mongo_express from 'mongo-express/lib/middleware'
+
+const app = express()
+
+const config = {
+  mongodb: {
+    connectionString: 'mongodb://127.0.0.1:27017',
+    admin: true,
+  },
+  site: {
+    baseUrl: '/mongo_express/',
+    cookieSecret: 'your-cookie-secret',
+    sessionSecret: 'your-session-secret',
+    host: 'localhost',
+    port: 8081,
+  },
+  options: {},
+}
+
+app.use('/mongo_express', await mongo_express(config))
+
+app.listen(8081, () => {
+  console.log('App listening on http://localhost:8081')
+  console.log('mongo-express at http://localhost:8081/mongo_express')
+})
+```
+
+## Configuration
+
+Pass a config object directly to the middleware function. The structure is identical to `config.default.js` used in the standalone mode — copy that file as your starting point.
+
+### Setting the base URL
+
+Set `site.baseUrl` to match the path you pass to `app.use()`. The value must include both a leading and a trailing slash:
+
+```javascript
+site: {
+  baseUrl: '/mongo_express/',
+}
+```
+
+This ensures all internal redirects and asset URLs are resolved correctly when mongo-express is mounted at a sub-path.
+
+### Required secrets
+
+Always provide random, unique values for the cookie and session secrets:
+
+```javascript
+site: {
+  cookieSecret: 'your-random-cookie-secret',
+  sessionSecret: 'your-random-session-secret',
+}
+```
+
+You can read these from environment variables:
+
+```javascript
+site: {
+  cookieSecret: process.env.ME_CONFIG_SITE_COOKIESECRET,
+  sessionSecret: process.env.ME_CONFIG_SITE_SESSIONSECRET,
+}
+```
+
+## CSRF protection
+
+When using the standalone `app.js` entry point, CSRF protection is added automatically via the `csurf` middleware after the mongo-express middleware is mounted. If you are embedding the middleware yourself, add CSRF protection to your own application as appropriate for your security requirements.
+
+<Note>
+  The middleware itself (`lib/middleware.js`) does not add CSRF middleware — that is handled by the outer `app.js` wrapper in standalone mode. Review your application's security requirements when embedding.
+</Note>

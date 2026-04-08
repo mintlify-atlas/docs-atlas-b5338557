@@ -1,0 +1,207 @@
+---
+title: 'Kubernetes'
+description: 'Deploy mongo-express to a Kubernetes cluster using the provided example manifests.'
+---
+
+The `examples/kubernetes/` directory in the mongo-express repository contains ready-to-use manifests for deploying mongo-express in a Kubernetes cluster. The example uses the [official Docker Hub image](https://hub.docker.com/_/mongo-express) and pre-configures basic authentication and admin access.
+
+<Note>
+  The example manifests do not include a MongoDB installation. You must have a MongoDB instance accessible from within the cluster before deploying mongo-express.
+</Note>
+
+## Manifests overview
+
+| File | Kind | Purpose |
+| --- | --- | --- |
+| `configmap.yml` | ConfigMap | Non-sensitive environment variables |
+| `url-secret.yml` | Secret | MongoDB connection URL |
+| `basicauth-secret.yml` | Secret | Basic auth credentials |
+| `deployment.yml` | Deployment | mongo-express pod specification |
+| `service.yml` | Service | Exposes the deployment on port 8081 |
+
+## Manifest contents
+
+### ConfigMap
+
+Environment variables that are not sensitive are defined in the ConfigMap:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongo-express-config
+data:
+  ME_CONFIG_BASICAUTH_ENABLED: "true"
+  ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+```
+
+| Variable | Value | Description |
+| --- | --- | --- |
+| `ME_CONFIG_BASICAUTH_ENABLED` | `"true"` | Enables the basic authentication prompt in the UI. |
+| `ME_CONFIG_MONGODB_ENABLE_ADMIN` | `"true"` | Grants administrator access to all databases. |
+
+### URL secret
+
+The MongoDB connection URL is stored in a Kubernetes Secret to keep credentials out of your ConfigMap:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mongo-express-url
+stringData:
+  ME_CONFIG_MONGODB_URL: "mongodb://root:yourootpassword@mongodb:27017"
+```
+
+Replace `root`, `yourootpassword`, and `mongodb` with your actual MongoDB username, password, and service hostname.
+
+### Basic auth secret
+
+The web UI credentials are stored in a separate Secret using the `kubernetes.io/basic-auth` type:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mongo-express-basicauth
+type: kubernetes.io/basic-auth
+stringData:
+  username: yourusername
+  password: yourlongpassword
+```
+
+### Deployment
+
+The Deployment pulls from the official Docker Hub image and wires up all three config sources (ConfigMap, URL secret, and basic auth secret). It also configures health check probes against the `/status` endpoint:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-express
+  labels:
+    app.kubernetes.io/name: mongo-express
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mongo-express
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mongo-express
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - image: mongo-express:latest
+          name: mongo-express
+          ports:
+            - containerPort: 8081
+              name: http
+          startupProbe:
+            httpGet:
+              port: http
+              path: /status
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              port: http
+              path: /status
+          readinessProbe:
+            httpGet:
+              port: http
+              path: /status
+          env:
+            - name: ME_CONFIG_BASICAUTH_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-express-basicauth
+                  key: username
+            - name: ME_CONFIG_BASICAUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mongo-express-basicauth
+                  key: password
+          envFrom:
+            - configMapRef:
+                name: mongo-express-config
+            - secretRef:
+                name: mongo-express-url
+          securityContext:
+            allowPrivilegeEscalation: false
+```
+
+### Service
+
+The Service exposes port 8081 and routes traffic to the container's named `http` port:
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-express
+spec:
+  selector:
+    app.kubernetes.io/name: mongo-express
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+```
+
+## Deploying
+
+Apply the manifests in the following order — secrets and the ConfigMap must exist before the Deployment starts.
+
+<Steps>
+  <Step title="Create the secrets">
+    Edit `url-secret.yml` and `basicauth-secret.yml` to replace the placeholder values with your real credentials, then apply them:
+
+    ```bash
+    kubectl apply -f examples/kubernetes/url-secret.yml
+    kubectl apply -f examples/kubernetes/basicauth-secret.yml
+    ```
+  </Step>
+
+  <Step title="Apply the ConfigMap">
+    ```bash
+    kubectl apply -f examples/kubernetes/configmap.yml
+    ```
+  </Step>
+
+  <Step title="Apply the Deployment">
+    ```bash
+    kubectl apply -f examples/kubernetes/deployment.yml
+    ```
+  </Step>
+
+  <Step title="Apply the Service">
+    ```bash
+    kubectl apply -f examples/kubernetes/service.yml
+    ```
+  </Step>
+</Steps>
+
+Or apply everything at once after editing the secrets:
+
+```bash
+kubectl apply -f examples/kubernetes/
+```
+
+## Accessing the interface
+
+The Service exposes mongo-express on port `8081` within the cluster. To access it locally, use `kubectl port-forward`:
+
+```bash
+kubectl port-forward service/mongo-express 8081:8081
+```
+
+Then open `http://localhost:8081` in your browser.
+
+<Tip>
+  For production use, expose the Service through an Ingress controller rather than using port-forward.
+</Tip>

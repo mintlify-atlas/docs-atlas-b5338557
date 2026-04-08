@@ -1,0 +1,133 @@
+---
+title: 'npm / yarn / pnpm'
+description: 'Install and run mongo-express as a standalone Node.js application using your preferred package manager.'
+---
+
+mongo-express requires Node.js v18.18 or higher.
+
+## Global installation
+
+Install mongo-express globally to use the `mongo-express` CLI command from anywhere on your system.
+
+<CodeGroup>
+
+```bash npm
+npm i -g mongo-express
+```
+
+```bash yarn
+yarn add -g mongo-express
+```
+
+```bash pnpm
+pnpm add -g mongo-express
+```
+
+</CodeGroup>
+
+## Local installation
+
+Install mongo-express as a local package in your project or a dedicated directory.
+
+<CodeGroup>
+
+```bash npm
+npm i mongo-express
+```
+
+```bash yarn
+yarn add mongo-express
+```
+
+```bash pnpm
+pnpm add mongo-express
+```
+
+</CodeGroup>
+
+## Configuration
+
+<Steps>
+  <Step title="Copy the default config">
+    Copy `config.default.js` to `config.js` inside the mongo-express package directory:
+
+    ```bash
+    cp YOUR_PATH/node_modules/mongo-express/config.default.js \
+       YOUR_PATH/node_modules/mongo-express/config.js
+    ```
+
+    `YOUR_PATH` depends on your OS and system configuration — it is printed in the npm install output.
+  </Step>
+
+  <Step title="Edit config.js">
+    Open `config.js` and fill in your MongoDB connection details and any other options you want to change.
+  </Step>
+
+  <Step title="Set cookie and session secrets">
+    Create a `.env` file (or set these as environment variables) with randomly generated secret values:
+
+    ```bash
+    ME_CONFIG_SITE_COOKIESECRET=yourcookiesecret
+    ME_CONFIG_SITE_SESSIONSECRET=yoursessionsecret
+    ```
+
+    | Variable | Description |
+    | --- | --- |
+    | `ME_CONFIG_SITE_COOKIESECRET` | Secret used by `cookie-parser` middleware to sign cookies. |
+    | `ME_CONFIG_SITE_SESSIONSECRET` | Secret used to sign the session ID cookie by `express-session`. |
+
+    <Warning>
+      Replace the example values with randomly generated strings before deploying. The defaults in `config.default.js` are publicly known and unsafe.
+    </Warning>
+  </Step>
+</Steps>
+
+## Running mongo-express
+
+**After a global install**, start with the CLI command:
+
+```bash
+mongo-express
+```
+
+**After a local install**, run the app directly:
+
+```bash
+cd YOUR_PATH/node_modules/mongo-express && node app.js
+```
+
+## CLI flags
+
+You can pass configuration options directly on the command line. These override the values in `config.js`.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `--url <url>` | `-U <url>` | MongoDB connection string URL. |
+| `--admin` | `-a` | Enable authentication as admin. |
+| `--port <port>` | `-p <port>` | Port to listen on (default: `8081`). |
+| `--help` | `-h` | Display help for command options. |
+| `--version` | `-V` | Output the version number. |
+
+**Example — connect to a local MongoDB instance:**
+
+```bash
+mongo-express --url mongodb://127.0.0.1:27017
+```
+
+Or using the local install entry point:
+
+```bash
+node app.js --url mongodb://127.0.0.1:27017
+```
+
+## Accessing the interface
+
+Once running, open your browser to:
+
+```
+http://localhost:8081
+```
+
+<Warning>
+  Basic authentication is **disabled** by default. Without authentication enabled, anyone who can reach the URL has full access to your MongoDB data. Enable Basic Auth with `ME_CONFIG_BASICAUTH_ENABLED=true` before exposing mongo-express to any network.
+</Warning>

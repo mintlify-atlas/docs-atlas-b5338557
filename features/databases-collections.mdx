@@ -1,0 +1,127 @@
+---
+title: "Databases & Collections"
+description: "View, create, rename, and delete databases and collections in mongo-express."
+---
+
+mongo-express displays all accessible databases on its home screen and lets you browse into each one to manage its collections. What you can see and do depends on your configuration — admin mode, whitelist/blacklist settings, and read-only or no-delete flags all affect the available operations.
+
+## Databases
+
+### Viewing databases
+
+The home screen lists every database that the connected user can access. If `ME_CONFIG_MONGODB_ENABLE_ADMIN` is `true`, this includes all databases on the server regardless of the connection string's default auth database.
+
+### Creating a database
+
+Click **Add Database** on the home screen and enter a name. mongo-express creates a placeholder collection (`delete_me`) to initialize the database, then redirects you to the home view.
+
+### Deleting a database
+
+Click the **Delete** button next to a database. If `ME_CONFIG_OPTIONS_CONFIRM_DELETE` is set to `true`, a confirmation modal appears before the database is dropped.
+
+<Warning>
+  Deleting a database is irreversible. All collections and documents inside it are permanently removed.
+</Warning>
+
+### Admin mode
+
+Set `ME_CONFIG_MONGODB_ENABLE_ADMIN=true` to authenticate as a MongoDB admin and see all databases on the server. Without admin mode, mongo-express only has access to the database specified in the connection string.
+
+### Whitelist and blacklist
+
+You can restrict which databases appear in the UI using the `mongodb.whitelist` and `mongodb.blacklist` arrays in `config.js`:
+
+```javascript config.js
+mongodb: {
+  // Show only these databases (empty = no whitelist)
+  whitelist: ['mydb', 'analytics'],
+
+  // Hide these databases (empty = no blacklist)
+  blacklist: ['admin', 'local'],
+}
+```
+
+- **Whitelist**: only databases in this list are shown. All others are hidden.
+- **Blacklist**: databases in this list are hidden. All others are shown.
+
+<Note>
+  If both `whitelist` and `blacklist` are set, the whitelist takes precedence.
+</Note>
+
+---
+
+## Collections
+
+### Viewing collections
+
+Clicking a database opens its collection list. Each row shows the collection name along with storage statistics when admin mode is enabled.
+
+### Adding a collection
+
+Click **Add Collection**, enter a name, and submit. The new collection is immediately available in the list.
+
+### Renaming a collection
+
+Click the **Rename** button next to a collection, enter the new name, and confirm.
+
+### Deleting a collection
+
+Click the **Delete** button next to a collection. If `ME_CONFIG_OPTIONS_CONFIRM_DELETE=true`, a modal asks you to confirm before the collection is dropped.
+
+### Compacting a collection
+
+Click **Compact** to run the MongoDB `compact` command on the collection. This reclaims disk space and defragments the data files.
+
+### Re-indexing a collection
+
+Click **Re-Index** to rebuild all indexes on the collection. Useful after bulk imports or when index performance has degraded.
+
+### Exporting a collection
+
+mongo-express provides two export formats:
+
+| Format | Description |
+| --- | --- |
+| JSON array | Exports all documents as a single JSON array (`.json`) |
+| CSV | Exports all documents as comma-separated values (`.csv`) |
+
+Click the **Export** button on the collection view and choose your format. The file is downloaded immediately.
+
+<Note>
+  To hide export buttons, set `ME_CONFIG_OPTIONS_NO_EXPORT=true`.
+</Note>
+
+### Importing a collection
+
+Click **Import** to upload a JSON or CSV file. For JSON files, each non-empty line must be valid EJSON and must parse to an array of documents. mongo-express inserts all documents with a single `insertMany` call and reports the number of documents inserted.
+
+### Managing indexes
+
+From the collection view, you can manage MongoDB indexes:
+
+- **View indexes** — indexes are listed in the collection view when admin mode is enabled.
+- **Add an index** — enter a BSON index specification and click **Add Index** to create a new index via `createIndex`.
+- **Drop an index** — click **Drop Index** next to an index to remove it.
+- **Re-index** — click **Re-Index** to rebuild all indexes on the collection.
+
+Example index specification (ascending index on the `email` field):
+
+```javascript
+{ "email": 1 }
+```
+
+<Note>
+  Index management operations respect the `readOnly` and `noDelete` flags. Drop Index is hidden when `ME_CONFIG_OPTIONS_NO_DELETE=true` or `ME_CONFIG_OPTIONS_READONLY=true`.
+</Note>
+
+---
+
+## Access control options
+
+| Environment variable | Default | Effect |
+| --- | --- | --- |
+| `ME_CONFIG_OPTIONS_READONLY` | `false` | When `true`, all write operations (add, rename, delete, import) are hidden |
+| `ME_CONFIG_OPTIONS_NO_DELETE` | `false` | When `true`, delete buttons are hidden for collections and documents |
+| `ME_CONFIG_OPTIONS_NO_EXPORT` | `false` | When `true`, export buttons are hidden |
+| `ME_CONFIG_OPTIONS_CONFIRM_DELETE` | `false` | When `true`, a confirmation modal appears before any delete |
+| `ME_CONFIG_MONGODB_ENABLE_ADMIN` | `false` | When `true`, grants access to all databases on the server |

@@ -1,0 +1,110 @@
+---
+title: 'Docker'
+description: 'Run mongo-express in a Docker container using the official Docker Hub image or a custom build.'
+---
+
+## Prerequisites
+
+Make sure you have a running MongoDB container on a Docker network. Set `--name` or `--network-alias` to `mongo`, or override the connection URL with `ME_CONFIG_MONGODB_URL`.
+
+<Warning>
+  The mongo-express container must be on the same Docker network as your MongoDB container. Connections to `localhost` inside the container will not reach MongoDB running on the host or in a separate container.
+</Warning>
+
+## Using the Docker Hub image
+
+Pull and run the [official mongo-express image](https://hub.docker.com/_/mongo-express):
+
+```bash
+docker run -it --rm -p 8081:8081 --network some-network mongo-express
+```
+
+### Complete example with authentication
+
+```bash
+docker run -it --rm \
+    --name mongo-express \
+    --network web_default \
+    -p 8081:8081 \
+    -e ME_CONFIG_BASICAUTH_ENABLED="true" \
+    -e ME_CONFIG_BASICAUTH_USERNAME="mongo-express-user" \
+    -e ME_CONFIG_BASICAUTH_PASSWORD="fairly-long-password" \
+    -e ME_CONFIG_MONGODB_URL="mongodb://some-mongo:27017" \
+    mongo-express
+```
+
+This links to a container reachable at `some-mongo` on the `web_default` network and enables basic authentication in the UI.
+
+## Default environment variables
+
+The official Docker image sets the following defaults so that the container works out of the box against a MongoDB container named `mongo`:
+
+| Variable | Image default | Description |
+| --- | --- | --- |
+| `ME_CONFIG_MONGODB_URL` | `mongodb://mongo:27017` | MongoDB connection string. |
+| `ME_CONFIG_MONGODB_ENABLE_ADMIN` | `true` | Enable administrator access to all databases. |
+| `VCAP_APP_HOST` | `0.0.0.0` | Address mongo-express listens on inside the container. |
+
+## Environment variable reference
+
+Use these environment variables to customise the container at runtime:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ME_CONFIG_MONGODB_URL` | `mongodb://admin:pass@localhost:27017/db?ssl=false` | MongoDB connection string. Include admin credentials to enable admin access, or include the default auth database name if admin access is disabled. |
+| `ME_CONFIG_MONGODB_ENABLE_ADMIN` | `false` | Enable administrator access. Pass `"true"` or `"false"`. |
+| `ME_CONFIG_MONGODB_ALLOW_DISK_USE` | `false` | Remove the 100 MB RAM limit per aggregation pipeline stage. |
+| `ME_CONFIG_MONGODB_TLS` | `false` | Use a TLS client certificate. |
+| `ME_CONFIG_BASICAUTH_ENABLED` | `false` | Enable basic authentication. Pass `"true"` or `"false"`. |
+| `ME_CONFIG_BASICAUTH_USERNAME` | `admin` | Web login username. |
+| `ME_CONFIG_BASICAUTH_PASSWORD` | `pass` | Web login password. |
+| `ME_CONFIG_SITE_BASEURL` | `/` | Express base URL for mounting at a subdirectory. Include leading and trailing slashes. |
+| `ME_CONFIG_SITE_COOKIESECRET` | *(empty)* | Secret for `cookie-parser` to sign cookies. |
+| `ME_CONFIG_SITE_SESSIONSECRET` | *(empty)* | Secret for `express-session` to sign session ID cookies. |
+| `ME_CONFIG_OPTIONS_READONLY` | `false` | Hide write components when set to `"true"`. |
+| `ME_CONFIG_OPTIONS_NO_DELETE` | `false` | Hide delete components when set to `"true"`. |
+| `ME_CONFIG_REQUEST_SIZE` | `50` | Maximum MongoDB update payload size in MB. |
+| `ME_CONFIG_HEALTH_CHECK_PATH` | `/status` | Health check endpoint path. |
+| `PORT` | `8081` | Port that mongo-express listens on. |
+| `VCAP_APP_HOST` | `localhost` | Address that mongo-express listens on for incoming connections. |
+
+## Building from source
+
+<Steps>
+  <Step title="Build the image">
+    From the project root directory:
+
+    ```bash
+    docker build -t mongo-express .
+    ```
+  </Step>
+
+  <Step title="Run the image">
+    ```bash
+    docker run -it --rm -p 8081:8081 --network some-network mongo-express
+    ```
+  </Step>
+</Steps>
+
+### Building with OIDC support
+
+To enable OpenID Connect authentication, pass the `ENABLE_OIDC` build argument. This installs the `express-openid-connect` package during the build:
+
+```bash
+docker build -t mongo-express --build-arg ENABLE_OIDC=true .
+docker run -it --rm -p 8081:8081 --network some-network mongo-express
+```
+
+## Docker Extensions
+
+You can set up mongo-express in Docker Desktop with a single click via the [Docker Desktop Marketplace](https://open.docker.com/extensions/marketplace?extensionId=saniewski/mongo-express-docker-extension).
+
+**Prerequisite:** Docker Desktop 4.15 or later.
+
+## Accessing the interface
+
+Once the container is running, open your browser to:
+
+```
+http://localhost:8081
+```

@@ -1,0 +1,90 @@
+---
+title: "GridFS"
+description: "Upload, download, and delete large files stored in MongoDB GridFS buckets."
+---
+
+GridFS is MongoDB's mechanism for storing files larger than the 16 MB BSON document limit. Instead of storing a file as a single document, GridFS splits it into chunks and stores each chunk as a separate document in two collections: `<bucket>.files` (file metadata) and `<bucket>.chunks` (file data).
+
+mongo-express includes a GridFS browser that lets you manage files in any GridFS bucket directly from the UI.
+
+## Enabling GridFS
+
+GridFS support is disabled by default. Enable it with:
+
+```
+ME_CONFIG_SITE_GRIDFS_ENABLED=true
+```
+
+Or in `config.js`:
+
+```javascript config.js
+options: {
+  gridFSEnabled: true,
+}
+```
+
+Once enabled, GridFS buckets appear in the database view alongside regular collections.
+
+<Note>
+  GridFS buckets are only visible in databases where bucket data already exists, or after you create a new bucket.
+</Note>
+
+---
+
+## GridFS buckets
+
+When you open a database, any GridFS buckets are listed separately from regular collections. Each bucket entry shows the bucket name and the total size of files stored in it.
+
+### Viewing a bucket
+
+Click a bucket name to open the file listing. The view shows each file's name, size, upload date, and any additional metadata stored with it.
+
+### Creating a bucket
+
+Click **Add Bucket** to create a new GridFS bucket in the current database.
+
+<Note>
+  Bucket creation is not yet fully implemented in the current version of mongo-express. The UI entry point is present but the operation is marked as not implemented in the source.
+</Note>
+
+### Deleting a bucket
+
+Click **Delete Bucket** to remove a GridFS bucket.
+
+<Note>
+  Bucket deletion is not yet fully implemented in the current version of mongo-express.
+</Note>
+
+---
+
+## File operations
+
+### Uploading a file
+
+<Steps>
+  <Step title="Open a GridFS bucket">
+    Navigate to a database and click the bucket you want to upload to.
+  </Step>
+  <Step title="Choose a file">
+    Click **Upload File** and select a file from your local filesystem.
+  </Step>
+  <Step title="Submit">
+    Click **Upload**. mongo-express streams the file into the bucket using GridFS and displays the new entry in the file list once the upload completes.
+  </Step>
+</Steps>
+
+### Downloading a file
+
+Click the **Download** button next to any file. mongo-express streams the file content from MongoDB and sends it to your browser as an attachment with the original filename.
+
+### Deleting a file
+
+Click the **Delete** button next to a file to permanently remove it from the bucket. The file's chunks and metadata document are both deleted.
+
+---
+
+## Configuration reference
+
+| Environment variable | Default | Description |
+| --- | --- | --- |
+| `ME_CONFIG_SITE_GRIDFS_ENABLED` | `false` | Enable the GridFS browser in the UI |

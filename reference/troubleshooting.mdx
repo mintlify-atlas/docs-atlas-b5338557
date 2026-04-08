@@ -1,0 +1,200 @@
+---
+title: "Troubleshooting"
+description: "Solutions to common issues encountered when running mongo-express."
+---
+
+<AccordionGroup>
+  <Accordion title="Cannot connect to MongoDB">
+    Verify that `ME_CONFIG_MONGODB_URL` points to a reachable MongoDB instance:
+
+    ```bash
+    ME_CONFIG_MONGODB_URL=mongodb://username:password@host:27017/dbname
+    ```
+
+    Common causes:
+
+    - MongoDB is not running on the target host.
+    - A firewall or network policy is blocking the connection.
+    - The hostname or port in the URL is incorrect.
+
+    **In Docker:** both containers must be on the same Docker network. Use the MongoDB container's service name (or `--name` / `--network-alias`) as the hostname in the URL — not `localhost`.
+
+    ```bash
+    ME_CONFIG_MONGODB_URL=mongodb://mongo:27017
+    ```
+
+    If you used `docker-compose`, the service name defined in `docker-compose.yml` is automatically resolvable as a hostname.
+  </Accordion>
+
+  <Accordion title="Address already in use">
+    Another process is already listening on port 8081. Either stop the conflicting process or run mongo-express on a different port:
+
+    ```bash
+    # Using an environment variable
+    PORT=8082
+
+    # Using the CLI flag
+    mongo-express --port 8082
+    ```
+
+    The full error from `app.js` reads:
+
+    ```
+    Address http://localhost:8081 already in use! You need to pick a different host and/or port.
+    ```
+  </Accordion>
+
+  <Accordion title='"Basic and OIDC authentications are disabled" warning'>
+    This warning is printed at startup when neither Basic Auth nor OIDC is enabled:
+
+    ```
+    Basic and OIDC authentications are disabled, it's recommended to set the useBasicAuth to true in the config.js.
+    ```
+
+    Enable Basic Auth to resolve it:
+
+    ```bash
+    ME_CONFIG_BASICAUTH_ENABLED=true
+    ME_CONFIG_BASICAUTH_USERNAME=your-username
+    ME_CONFIG_BASICAUTH_PASSWORD=your-password
+    ```
+
+    Or enable OIDC authentication. See the [environment variables reference](/reference/environment-variables#oidc-authentication) for the full list of required variables.
+
+    <Warning>
+      Running without any authentication means anyone who can reach the URL has full access to your MongoDB data.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="OIDC package not installed error">
+    When `ME_CONFIG_OIDCAUTH_ENABLED=true` but the `express-openid-connect` package is not installed, mongo-express will fail to start.
+
+    **When using the npm package**, install the dependency manually:
+
+    ```bash
+    npm install express-openid-connect
+    # or
+    yarn add express-openid-connect
+    # or
+    pnpm add express-openid-connect
+    ```
+
+    **When building a Docker image**, pass the build argument at build time:
+
+    ```bash
+    docker build -t mongo-express --build-arg ENABLE_OIDC=true .
+    ```
+
+    The pre-built Docker Hub image does not include `express-openid-connect` by default.
+  </Accordion>
+
+  <Accordion title="Document cannot be edited">
+    mongo-express requires a document to have an `_id` property to display the edit controls. Documents without `_id` are shown as read-only in the collection view.
+
+    This is a known limitation documented in the README:
+
+    > Documents must have the `document._id` property to be edited.
+
+    If you need to edit such documents, add an `_id` field directly through the MongoDB shell or driver before attempting to edit in mongo-express.
+  </Accordion>
+
+  <Accordion title="Large documents load slowly">
+    This is expected behavior. mongo-express applies two size limits defined in `config.default.js` to keep the collection view fast:
+
+    | Limit | Default | Behavior |
+    |---|---|---|
+    | `maxPropSize` | 100 KB | Individual properties over this size are loaded on demand, not upfront. |
+    | `maxRowSize` | 1 MB | Entire rows over this size are lazy-loaded. |
+
+    When a property or row exceeds these limits, a placeholder is shown in the collection view. Click it to load the full value. This is intentional to prevent sending large amounts of data on every page load.
+
+    To change these limits, set them in a custom `config.js`:
+
+    ```javascript
+    options: {
+      maxPropSize: 200 * 1000,  // 200 KB
+      maxRowSize: 2000 * 1000,  // 2 MB
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Unable to load config.js">
+    mongo-express exits with an error when `config.js` exists but cannot be loaded. The error message from `app.js` is:
+
+    ```
+    Unable to load config.js!
+    ```
+
+    Common causes:
+
+    - **Syntax error** — run `node --check config.js` to validate the file syntax.
+    - **Missing default export** — `config.js` must export a default object. Example:
+
+      ```javascript
+      export default {
+        mongodb: { ... },
+        site: { ... },
+      };
+      ```
+
+    - **Import error** — a module imported in `config.js` is not installed or has an incorrect path.
+
+    If no `config.js` is present, mongo-express falls back to `config.default.js` automatically.
+  </Accordion>
+
+  <Accordion title="SSL connection errors">
+    If mongo-express fails to start or connect with TLS/SSL errors, check the following:
+
+    - The paths in `ME_CONFIG_MONGODB_TLS_CA_FILE` and `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE` exist and are readable by the process.
+    - The certificate files are valid PEM-formatted files.
+    - `ME_CONFIG_MONGODB_TLS_ALLOW_CERTS` is set correctly for your setup:
+      - `true` — validates the server certificate against the CA (default, recommended).
+      - `false` — skips certificate validation (only for development with self-signed certs).
+    - If using a password-protected key file, `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE_PASSWORD` is set.
+
+    For the web interface SSL, verify `ME_CONFIG_SITE_SSL_CRT_PATH` and `ME_CONFIG_SITE_SSL_KEY_PATH` point to readable files before setting `ME_CONFIG_SITE_SSL_ENABLED=true`.
+  </Accordion>
+
+  <Accordion title="GridFS not showing">
+    GridFS support is disabled by default. Enable it with:
+
+    ```bash
+    ME_CONFIG_SITE_GRIDFS_ENABLED=true
+    ```
+
+    After enabling, a "Buckets" section will appear in the database view for databases that contain GridFS collections.
+  </Accordion>
+
+  <Accordion title="Docker container cannot reach MongoDB">
+    Using `localhost` inside a Docker container refers to the container itself, not the host machine or another container. Use the MongoDB container's service name as the hostname instead.
+
+    For example, if your MongoDB container is named `mongo`:
+
+    ```bash
+    ME_CONFIG_MONGODB_URL=mongodb://mongo:27017
+    ```
+
+    With `docker-compose`, the service name in `docker-compose.yml` is automatically used as the DNS hostname within the same network:
+
+    ```yaml
+    services:
+      mongo:
+        image: mongo
+      mongo-express:
+        image: mongo-express
+        environment:
+          ME_CONFIG_MONGODB_URL: mongodb://mongo:27017
+    ```
+
+    With standalone `docker run`, ensure both containers are on the same network using `--network`:
+
+    ```bash
+    docker network create mongo-net
+    docker run -d --name mongo --network mongo-net mongo
+    docker run -d --name mongo-express --network mongo-net \
+      -e ME_CONFIG_MONGODB_URL=mongodb://mongo:27017 \
+      -p 8081:8081 \
+      mongo-express
+    ```
+  </Accordion>
+</AccordionGroup>

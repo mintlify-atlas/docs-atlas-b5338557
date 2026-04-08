@@ -1,0 +1,86 @@
+---
+title: "Environment Variables"
+description: "Complete reference for all ME_CONFIG_* environment variables."
+---
+
+mongo-express is configured primarily via environment variables, making it well-suited for Docker and Kubernetes deployments where mounting a config file is inconvenient.
+
+<Note>
+  Any variable that has a `_FILE` suffix variant reads its value from the file at the path you specify. This is the recommended approach for secrets in Docker (Docker Secrets) and Kubernetes (Secrets mounted as volumes).
+</Note>
+
+## MongoDB connection
+
+| Name | Default | Description |
+|------|---------|-------------|
+| `ME_CONFIG_MONGODB_URL` | `mongodb://admin:pass@localhost:27017/db?ssl=false` | MongoDB connection string. Include admin credentials to enable admin access across all databases. If admin access is not enabled, include the default auth database in the URL. |
+| `ME_CONFIG_MONGODB_URL_FILE` | _(empty)_ | File version of `ME_CONFIG_MONGODB_URL`. |
+| `ME_CONFIG_MONGODB_ENABLE_ADMIN` | `false` | Enable administrator access to all databases. Send `"true"` or `"false"`. |
+| `ME_CONFIG_MONGODB_ALLOW_DISK_USE` | `false` | Remove the 100 MB RAM limit on each aggregation pipeline stage. Send `"true"` or `"false"`. |
+| `ME_CONFIG_MONGODB_TLS` | `false` | Connect to MongoDB using TLS. Send `"true"` or `"false"`. |
+| `ME_CONFIG_MONGODB_TLS_ALLOW_CERTS` | `true` | Validate the MongoDB server certificate against a CA. Set to `"false"` to skip validation (not recommended for production). |
+| `ME_CONFIG_MONGODB_TLS_CA_FILE` | _(empty)_ | Path to a CA certificate file (`.pem`). |
+| `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE` | _(empty)_ | Path to a TLS client certificate and key file (`.pem`). |
+| `ME_CONFIG_MONGODB_TLS_CERT_KEY_FILE_PASSWORD` | _(empty)_ | Password for the TLS client certificate key file. |
+| `ME_CONFIG_MONGODB_AWS_DOCUMENTDB` | `false` | Enable AWS DocumentDB compatibility mode (experimental). |
+
+## Site settings
+
+| Name | Default | Description |
+|------|---------|-------------|
+| `ME_CONFIG_SITE_BASEURL` | `/` | The URL path at which mongo-express is mounted. Include leading and trailing slashes. Useful when running behind a reverse proxy at a subpath. |
+| `ME_CONFIG_HEALTH_CHECK_PATH` | `/status` | Path for the health check endpoint. Include the leading slash. |
+| `ME_CONFIG_SITE_COOKIESECRET` | _(empty)_ | Secret used by [cookie-parser](https://www.npmjs.com/package/cookie-parser) to sign cookies. Set a unique, randomly generated value. |
+| `ME_CONFIG_SITE_SESSIONSECRET` | _(empty)_ | Secret used to sign the session ID cookie by [express-session](https://www.npmjs.com/package/express-session). Set a unique, randomly generated value. |
+| `ME_CONFIG_SITE_SSL_ENABLED` | `false` | Enable HTTPS for the web interface. |
+| `ME_CONFIG_SITE_SSL_CRT_PATH` | _(empty)_ | Path to the SSL certificate file. |
+| `ME_CONFIG_SITE_SSL_KEY_PATH` | _(empty)_ | Path to the SSL key file. |
+| `ME_CONFIG_REQUEST_SIZE` | `50` | Maximum payload size (in MB) for MongoDB update operations. Requests above this size will be rejected by [body-parser](https://www.npmjs.com/package/body-parser). |
+| `PORT` | `8081` | Port that mongo-express listens on. |
+| `VCAP_APP_HOST` | `localhost` | Address that mongo-express binds to for incoming connections. |
+
+## Basic authentication
+
+| Name | Default | Description |
+|------|---------|-------------|
+| `ME_CONFIG_BASICAUTH_ENABLED` | `false` | Enable HTTP Basic Authentication for the web interface. Send `"true"` or `"false"`. |
+| `ME_CONFIG_BASICAUTH_USERNAME` | `admin` | Username for Basic Auth login. |
+| `ME_CONFIG_BASICAUTH_USERNAME_FILE` | _(empty)_ | File version of `ME_CONFIG_BASICAUTH_USERNAME`. |
+| `ME_CONFIG_BASICAUTH_PASSWORD` | `pass` | Password for Basic Auth login. |
+| `ME_CONFIG_BASICAUTH_PASSWORD_FILE` | _(empty)_ | File version of `ME_CONFIG_BASICAUTH_PASSWORD`. |
+
+<Warning>
+  The default credentials (`admin`/`pass`) are insecure. Always set custom values before deploying.
+</Warning>
+
+## OIDC authentication
+
+OpenID Connect authentication requires the `express-openid-connect` package. When using Docker, build with `--build-arg ENABLE_OIDC=true` to include it.
+
+| Name | Default | Description |
+|------|---------|-------------|
+| `ME_CONFIG_OIDCAUTH_ENABLED` | `false` | Enable OpenID Connect authentication. Send `"true"` or `"false"`. |
+| `ME_CONFIG_OIDCAUTH_ISSUER` | _(empty)_ | OAuth2 [Issuer](https://datatracker.ietf.org/doc/html/rfc8414#section-2) root URL. The OIDC metadata document is expected at `<issuer>/.well-known/openid-configuration`. |
+| `ME_CONFIG_OIDCAUTH_ISSUER_FILE` | _(empty)_ | File version of `ME_CONFIG_OIDCAUTH_ISSUER`. |
+| `ME_CONFIG_OIDCAUTH_CLIENTID` | _(empty)_ | OAuth2 Client ID. The client must be private and configured for the Authorization Code Flow grant. |
+| `ME_CONFIG_OIDCAUTH_CLIENTID_FILE` | _(empty)_ | File version of `ME_CONFIG_OIDCAUTH_CLIENTID`. |
+| `ME_CONFIG_OIDCAUTH_CLIENTSECRET` | _(empty)_ | OAuth2 Client Secret. Optional depending on your identity provider configuration. |
+| `ME_CONFIG_OIDCAUTH_CLIENTSECRET_FILE` | _(empty)_ | File version of `ME_CONFIG_OIDCAUTH_CLIENTSECRET`. |
+| `ME_CONFIG_OIDCAUTH_SECRET` | _(empty)_ | A random secret used by the library to initialize the Authorization Code Flow. Required. |
+| `ME_CONFIG_OIDCAUTH_SECRET_FILE` | _(empty)_ | File version of `ME_CONFIG_OIDCAUTH_SECRET`. |
+| `ME_CONFIG_OIDCAUTH_BASEURL` | _(empty)_ | OAuth2 base URL used to build the redirect URI (e.g., `<base-url>/callback`). Falls back to `ME_CONFIG_SITE_BASEURL` if not set. |
+| `ME_CONFIG_OIDCAUTH_BASEURL_FILE` | _(empty)_ | File version of `ME_CONFIG_OIDCAUTH_BASEURL`. |
+
+## Display options
+
+| Name | Default | Description |
+|------|---------|-------------|
+| `ME_CONFIG_OPTIONS_READONLY` | `false` | Hide all write components (add, edit, delete). Users can only view data. |
+| `ME_CONFIG_OPTIONS_FULLWIDTH_LAYOUT` | `false` | Use an alternative page layout that utilizes the full window width. |
+| `ME_CONFIG_OPTIONS_PERSIST_EDIT_MODE` | `false` | Remain on the edit page after clicking Save instead of returning to the collection view. |
+| `ME_CONFIG_OPTIONS_NO_DELETE` | `false` | Hide all delete controls. |
+| `ME_CONFIG_OPTIONS_NO_EXPORT` | `false` | Hide all export controls. |
+| `ME_CONFIG_OPTIONS_CONFIRM_DELETE` | `false` | Show a confirmation modal before deleting a document or collection. |
+| `ME_CONFIG_OPTIONS_COLLAPSIBLE_JSON` | `true` | Display JSON values as collapsible trees in the collection view. |
+| `ME_CONFIG_DOCUMENTS_PER_PAGE` | `10` | Number of documents displayed per page in the collection view. |
+| `ME_CONFIG_SITE_GRIDFS_ENABLED` | `false` | Enable GridFS support for managing uploaded files. |
